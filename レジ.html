@@ -1,0 +1,456 @@
+```html id="ultimate-pos">
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>最強レジ</title>
+
+<style>
+body {
+  font-family: monospace;
+  background: #111;
+  color: #00ffcc;
+  text-align: center;
+}
+h1 {
+  background: #00cc66;
+  color: white;
+  padding: 10px;
+}
+.container {
+  display: flex;
+  justify-content: center;
+  gap: 20px;
+}
+.box {
+  background: black;
+  padding: 15px;
+  border-radius: 10px;
+}
+button {
+  margin: 3px;
+  padding: 6px 10px;
+}
+#receipt {
+  position: fixed;
+  top: 20%;
+  left: 50%;
+  transform: translateX(-50%);
+  background: white;
+  color: black;
+  padding: 20px;
+  display: none;
+  border-radius: 10px;
+}
+</style>
+</head>
+
+<body>
+
+<h1>🏪 KANTA MART</h1>
+
+<div class="container">
+
+<div class="box">
+<h3>📷 バーコード</h3>
+<input id="barcode">
+<button onclick="scan()">スキャン</button>
+
+<h3>商品</h3>
+<button onclick="add('りんご',100)">りんご</button>
+<button onclick="add('パン',150)">パン</button>
+<button onclick="add('ジュース',200)">ジュース</button>
+</div>
+
+<div class="box">
+<h3>カート</h3>
+<ul id="cart"></ul>
+<p>合計: <span id="total">0</span>円</p>
+
+<h3>支払い方法</h3>
+<button onclick="setPay('現金')">💴</button>
+<button onclick="setPay('カード')">💳</button>
+<button onclick="setPay('PayPay')">📱</button>
+<p>選択: <span id="payType">未選択</span></p>
+
+<h3>🔐 PIN</h3>
+<button onclick="togglePin()">状態: <span id="pinStatus">OFF</span></button>
+
+<input id="pay" placeholder="支払額">
+<button onclick="payMoney()">支払い</button>
+
+<p>お釣り: <span id="change">0</span></p>
+
+<button onclick="showReceipt()">🧾 レシート</button>
+<button onclick="reset()">リセット</button>
+</div>
+
+</div>
+
+<div id="receipt"></div>
+
+<audio id="beep">
+<source src="https://www.soundjay.com/button/sounds/beep-07.mp3">
+</audio>
+
+<script>
+let cart = [];
+let total = 0;
+let payType = "未選択";
+let pinEnabled = false;
+const correctPin = "1234";
+
+const products = {
+  "1001": {name:"りんご", price:100},
+  "1002": {name:"パン", price:150},
+  "1003": {name:"ジュース", price:200}
+};
+
+function beep(){
+  document.getElementById("beep").play();
+}
+
+function add(name, price){
+  beep();
+  let item = cart.find(i => i.name === name);
+  if(item){
+    item.qty++;
+  } else {
+    cart.push({name, price, qty:1});
+  }
+  update();
+}
+
+function scan(){
+  const code = document.getElementById("barcode").value;
+  if(products[code]){
+    add(products[code].name, products[code].price);
+  } else {
+    alert("商品なし");
+  }
+}
+
+function update(){
+  const list = document.getElementById("cart");
+  list.innerHTML = "";
+  total = 0;
+
+  cart.forEach((item,i)=>{
+    total += item.price * item.qty;
+    list.innerHTML += `
+      <li>
+      ${item.name} ${item.price}円 ×${item.qty}
+      <button onclick="changeQty(${i},1)">＋</button>
+      <button onclick="changeQty(${i},-1)">−</button>
+      </li>
+    `;
+  });
+
+  document.getElementById("total").textContent = total;
+}
+
+function changeQty(i,change){
+  cart[i].qty += change;
+  if(cart[i].qty <= 0) cart.splice(i,1);
+  update();
+}
+
+function setPay(type){
+  payType = type;
+  document.getElementById("payType").textContent = type;
+}
+
+function togglePin(){
+  pinEnabled = !pinEnabled;
+  document.getElementById("pinStatus").textContent = pinEnabled ? "ON" : "OFF";
+}
+
+function payMoney(){
+  const pay = Number(document.getElementById("pay").value);
+
+  if(pinEnabled){
+    const input = prompt("暗証番号を入力");
+    if(input !== correctPin){
+      alert("❌ 間違い");
+      return;
+    }
+  }
+
+  const change = pay - total;
+  document.getElementById("change").textContent = change >= 0 ? change : "不足";
+}
+
+function showReceipt(){
+  let now = new Date();
+  let time = now.toLocaleString();
+
+  let qr = "";
+  if(payType === "PayPay"){
+    qr = `<div style="border:2px solid black;padding:10px;">📱 PayPay QR</div>`;
+  }
+
+  let text = `
+    <h3>KANTA MART</h3>
+    ${time}<br>
+    ----------------<br>
+  `;
+
+  cart.forEach(item=>{
+    text += `${item.name}×${item.qty} ${item.price*item.qty}円<br>`;
+  });
+
+  text += `
+    ----------------<br>
+    合計: ${total}円<br>
+    支払: ${payType}<br>
+    お釣り: ${document.getElementById("change").textContent}円<br>
+    ${qr}
+    <br><button onclick="window.print()">🖨 印刷</button>
+  `;
+
+  document.getElementById("receipt").innerHTML = text;
+  document.getElementById("receipt").style.display = "block";
+}
+
+function reset(){
+  cart = [];
+  total = 0;
+  payType = "未選択";
+  update();
+  document.getElementById("receipt").style.display = "none";
+  document.getElementById("payType").textContent = payType;
+}
+</script>
+
+</body>
+</html>
+```
+```html id="mobile-pos">
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>スマホレジ</title>
+
+<style>
+body {
+  font-family: sans-serif;
+  background: #111;
+  color: white;
+  margin: 0;
+}
+
+header {
+  background: #00cc66;
+  padding: 15px;
+  text-align: center;
+  font-size: 20px;
+}
+
+.container {
+  padding: 10px;
+}
+
+button {
+  width: 100%;
+  padding: 15px;
+  margin: 5px 0;
+  font-size: 18px;
+  border: none;
+  border-radius: 10px;
+}
+
+.product-btn { background: #333; color: white; }
+.pay-btn { background: #007bff; color: white; }
+.action-btn { background: #28a745; color: white; }
+
+input {
+  width: 100%;
+  padding: 12px;
+  font-size: 18px;
+  margin: 5px 0;
+}
+
+.cart {
+  background: black;
+  padding: 10px;
+  border-radius: 10px;
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.fixed-bottom {
+  position: fixed;
+  bottom: 0;
+  width: 100%;
+  background: #222;
+  padding: 10px;
+}
+
+#receipt {
+  position: fixed;
+  top: 10%;
+  left: 5%;
+  width: 90%;
+  background: white;
+  color: black;
+  padding: 15px;
+  display: none;
+  border-radius: 10px;
+}
+</style>
+</head>
+
+<body>
+
+<header>🏪 KANTA MART</header>
+
+<div class="container">
+
+<h3>📷 バーコード</h3>
+<input id="barcode" placeholder="コード入力">
+<button class="action-btn" onclick="scan()">スキャン</button>
+
+<h3>商品</h3>
+<button class="product-btn" onclick="add('りんご',100)">🍎 りんご</button>
+<button class="product-btn" onclick="add('パン',150)">🍞 パン</button>
+<button class="product-btn" onclick="add('ジュース',200)">🥤 ジュース</button>
+
+<h3>カート</h3>
+<div class="cart" id="cart"></div>
+
+<p>合計: <span id="total">0</span>円</p>
+
+<h3>支払い</h3>
+<button class="pay-btn" onclick="setPay('現金')">💴 現金</button>
+<button class="pay-btn" onclick="setPay('カード')">💳 カード</button>
+<button class="pay-btn" onclick="setPay('PayPay')">📱 PayPay</button>
+
+<p>選択: <span id="payType">未選択</span></p>
+
+<input id="pay" placeholder="支払額">
+
+<button class="action-btn" onclick="payMoney()">支払い</button>
+
+<p>お釣り: <span id="change">0</span></p>
+
+<button onclick="showReceipt()">🧾 レシート</button>
+
+</div>
+
+<div class="fixed-bottom">
+<button onclick="reset()">🔄 リセット</button>
+</div>
+
+<div id="receipt"></div>
+
+<audio id="beep">
+<source src="https://www.soundjay.com/button/sounds/beep-07.mp3">
+</audio>
+
+<script>
+let cart = [];
+let total = 0;
+let payType = "未選択";
+
+const products = {
+  "1001": {name:"りんご", price:100},
+  "1002": {name:"パン", price:150},
+  "1003": {name:"ジュース", price:200}
+};
+
+function beep(){
+  document.getElementById("beep").play();
+}
+
+function add(name, price){
+  beep();
+  let item = cart.find(i => i.name === name);
+  if(item){
+    item.qty++;
+  } else {
+    cart.push({name, price, qty:1});
+  }
+  update();
+}
+
+function scan(){
+  const code = document.getElementById("barcode").value;
+  if(products[code]){
+    add(products[code].name, products[code].price);
+  } else {
+    alert("商品なし");
+  }
+}
+
+function update(){
+  const div = document.getElementById("cart");
+  div.innerHTML = "";
+  total = 0;
+
+  cart.forEach((item,i)=>{
+    total += item.price * item.qty;
+
+    div.innerHTML += `
+      <div>
+        ${item.name} ×${item.qty}
+        <button onclick="changeQty(${i},1)">＋</button>
+        <button onclick="changeQty(${i},-1)">−</button>
+      </div>
+    `;
+  });
+
+  document.getElementById("total").textContent = total;
+}
+
+function changeQty(i,change){
+  cart[i].qty += change;
+  if(cart[i].qty <= 0) cart.splice(i,1);
+  update();
+}
+
+function setPay(type){
+  payType = type;
+  document.getElementById("payType").textContent = type;
+}
+
+function payMoney(){
+  const pay = Number(document.getElementById("pay").value);
+  const change = pay - total;
+  document.getElementById("change").textContent = change >= 0 ? change : "不足";
+}
+
+function showReceipt(){
+  let now = new Date();
+  let time = now.toLocaleString();
+
+  let text = `<h3>KANTA MART</h3>${time}<br>----<br>`;
+  cart.forEach(item=>{
+    text += `${item.name}×${item.qty}<br>`;
+  });
+
+  text += `----<br>合計:${total}円<br>支払:${payType}<br>`;
+  text += `<button onclick="window.print()">🖨 印刷</button>`;
+
+  const r = document.getElementById("receipt");
+  r.innerHTML = text;
+  r.style.display = "block";
+}
+
+function reset(){
+  cart = [];
+  total = 0;
+  update();
+}
+</script>
+
+</body>
+</html>
+```
+<script>
+let staffMode = false;
+const staffPin = "0000"; // 店員用PIN
+</script><h3>🧑‍💼 店員モード</h3>
+<button onclick="toggleStaff()">状態: <span id="staffStatus">OFF</span></button>function toggleStaff(){
+  
